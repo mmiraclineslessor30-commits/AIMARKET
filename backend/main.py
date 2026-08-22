@@ -1,82 +1,522 @@
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
+from pathlib import Path
 import json
-import os
+from typing import Any
+
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+
+
+# ============================================================
+# AIMARKET - AI MODEL MARKETPLACE
+# Backend: FastAPI
+# ============================================================
 
 app = FastAPI(
     title="AIMARKET API",
-    description="AI Model Marketplace API",
-    version="2.0.0"
+    description="AI Model Marketplace recommendation API",
+    version="1.0.0",
 )
+
+
+# ============================================================
+# CORS
+# Allows the deployed AIMARKET frontend to access this API.
+# ============================================================
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[
+        "https://aimarket-2.onrender.com",
+        "http://localhost:3000",
+        "http://localhost:5500",
+        "http://127.0.0.1:5500",
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 
-def load_models():
-    file_path = os.path.join(
-        os.path.dirname(os.path.dirname(__file__)),
-        "data",
-        "models.json"
-    )
+# ============================================================
+# LOAD MODEL DATA
+# ============================================================
+
+BASE_DIR = Path(__file__).resolve().parent
+DATA_FILE = BASE_DIR / "data" / "models.json"
+
+
+def load_models() -> list[dict[str, Any]]:
+    """
+    Load AI model data from backend/data/models.json.
+    Supports either:
+      1. a JSON array
+      2. {"models": [...]}
+    """
+
+    if not DATA_FILE.exists():
+        return []
 
     try:
-        with open(file_path, "r", encoding="utf-8") as file:
-            return json.load(file)
+        with open(DATA_FILE, "r", encoding="utf-8") as file:
+            data = json.load(file)
 
-    except FileNotFoundError:
-        raise HTTPException(
-            status_code=404,
-            detail="models.json file not found"
+        if isinstance(data, list):
+            return data
+
+        if isinstance(data, dict):
+            models = data.get("models", [])
+
+            if isinstance(models, list):
+                return models
+
+        return []
+
+    except (json.JSONDecodeError, OSError):
+        return []
+
+
+# ============================================================
+# HELPERS
+# ============================================================
+
+def number(value: Any, default: float = 0.0) -> float:
+    """Safely convert a value to a number."""
+
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def model_id_value(model: dict[str, Any]) -> Any:
+    """Return a model's ID."""
+
+    return model.get(
+        "id",
+        model.get("model_id", "")
+    )
+
+
+def model_name(model: dict[str, Any]) -> str:
+    """Return a model name."""
+
+    return str(
+        model.get(
+            "name",
+            model.get("model_name", "Unnamed Model")
         )
+    )
 
-    except json.JSONDecodeError:
-        raise HTTPException(
-            status_code=500,
-            detail="models.json contains invalid JSON"
+
+def model_category(model: dict[str, Any]) -> str:
+    """Return model category."""
+
+    return str(
+        model.get(
+            "category",
+            "General AI"
         )
+    )
 
 
-@app.get("/")
-def home():
-    return {
-        "message": "Welcome to AIMARKET",
-        "status": "running",
-        "version": "2.0.0"
+def model_task(model: dict[str, Any]) -> str:
+    """Return model task description."""
+
+    return str(
+        model.get(
+            "task",
+            model.get(
+                "description",
+                "General AI tasks"
+            )
+        )
+    )
+
+
+def accuracy(model: dict[str, Any]) -> float:
+    return number(
+        model.get(
+            "accuracy",
+            model.get("accuracy_score", 0)
+        )
+    )
+
+
+def latency(model: dict[str, Any]) -> float:
+    return number(
+        model.get(
+            "latency_ms",
+            model.get("latency", 0)
+        )
+    )
+
+
+def cost(model: dict[str, Any]) -> float:
+    return number(
+        model.get(
+            "cost_per_day",
+            model.get(
+                "daily_cost",
+                model.get("cost", 0)
+            )
+        )
+    )
+
+
+def reliability(model: dict[str, Any]) -> float:
+    return number(
+        model.get(
+            "reliability",
+            model.get("reliability_score", 0)
+        )
+    )
+
+
+def security(model: dict[str, Any]) -> float:
+    return number(
+        model.get(
+            "security",
+            model.get("security_score", 0)
+        )
+    )
+
+
+def documentation(model: dict[str, Any]) -> float:
+    return number(
+        model.get(
+            "documentation",
+            model.get("documentation_score", 0)
+        )
+    )
+
+
+def trust_score(model: dict[str, Any]) -> float:
+    return number(
+        model.get(
+            "trust_score",
+            model.get("trust", 0)
+        )
+    )
+
+
+# ============================================================
+# TASK MATCHING
+# ============================================================
+
+def calculate_task_match(
+    model: dict[str, Any],
+    requested_task: str
+) -> float:
+
+    requested = requested_task.lower().strip()
+
+    if not requested:
+        return 0.0
+
+    searchable_text = " ".join(
+        [
+            model_name(model),
+            model_category(model),
+            model_task(model),
+            str(model.get("description", "")),
+            str(model.get("capabilities", "")),
+            str(model.get("use_cases", "")),
+        ]
+    ).lower()
+
+    requested_words = {
+        word.strip(".,!?;:()[]{}")
+        for word in requested.split()
+        if len(word.strip(".,!?;:()[]{}")) > 2
     }
 
+    if not requested_words:
+        return 0.0
+
+    matched_words = sum(
+        1
+        for word in requested_words
+        if word in searchable_text
+    )
+
+    word_match_score = (
+        matched_words / len(requested_words)
+    ) * 100
+
+    # Category/task keyword matching
+    category = model_category(model).lower()
+    task = model_task(model).lower()
+
+    exact_task_bonus = 0
+
+    if requested in task:
+        exact_task_bonus = 30
+
+    elif requested in searchable_text:
+        exact_task_bonus = 20
+
+    category_bonus = 0
+
+    category_keywords = {
+        "nlp": [
+            "text",
+            "language",
+            "review",
+            "sentiment",
+            "classification",
+            "nlp",
+            "chat",
+        ],
+        "computer vision": [
+            "image",
+            "vision",
+            "visual",
+            "object",
+            "face",
+        ],
+        "speech": [
+            "speech",
+            "audio",
+            "voice",
+            "transcription",
+        ],
+        "document ai": [
+            "document",
+            "pdf",
+            "ocr",
+            "invoice",
+            "receipt",
+        ],
+        "finance": [
+            "finance",
+            "financial",
+            "fraud",
+            "stock",
+            "banking",
+        ],
+        "healthcare": [
+            "health",
+            "medical",
+            "clinical",
+            "disease",
+        ],
+        "recommendation": [
+            "recommendation",
+            "recommend",
+            "personalization",
+        ],
+        "generative ai": [
+            "generate",
+            "generation",
+            "creative",
+            "content",
+            "generative",
+        ],
+    }
+
+    for category_name, keywords in category_keywords.items():
+
+        if category_name in category:
+
+            if any(
+                keyword in requested
+                for keyword in keywords
+            ):
+                category_bonus = 20
+
+            break
+
+    score = min(
+        100,
+        word_match_score +
+        exact_task_bonus +
+        category_bonus
+    )
+
+    return score
+
+
+# ============================================================
+# RECOMMENDATION SCORE
+# ============================================================
+
+def calculate_recommendation_score(
+    model: dict[str, Any],
+    requested_task: str
+) -> float:
+
+    task_match = calculate_task_match(
+        model,
+        requested_task
+    )
+
+    acc = min(max(accuracy(model), 0), 100)
+
+    rel = min(max(reliability(model), 0), 100)
+
+    sec = min(max(security(model), 0), 100)
+
+    docs = min(max(documentation(model), 0), 100)
+
+    trust = min(max(trust_score(model), 0), 100)
+
+    # Lower latency is better.
+    latency_value = latency(model)
+
+    if latency_value <= 0:
+        latency_score = 50
+    else:
+        latency_score = max(
+            0,
+            min(
+                100,
+                100 - (latency_value / 20)
+            )
+        )
+
+    # Lower cost is better.
+    cost_value = cost(model)
+
+    if cost_value <= 0:
+        cost_score = 100
+    else:
+        cost_score = max(
+            0,
+            min(
+                100,
+                100 - (cost_value / 10)
+            )
+        )
+
+    score = (
+        task_match * 0.25 +
+        acc * 0.20 +
+        latency_score * 0.10 +
+        cost_score * 0.10 +
+        rel * 0.10 +
+        sec * 0.10 +
+        docs * 0.05 +
+        trust * 0.10
+    )
+
+    return round(score, 2)
+
+
+def enrich_model(
+    model: dict[str, Any],
+    requested_task: str | None = None
+) -> dict[str, Any]:
+
+    result = dict(model)
+
+    # Normalize commonly used frontend fields.
+    result["id"] = model_id_value(model)
+    result["name"] = model_name(model)
+    result["category"] = model_category(model)
+    result["task"] = model_task(model)
+    result["accuracy"] = accuracy(model)
+    result["latency_ms"] = latency(model)
+    result["cost_per_day"] = cost(model)
+    result["reliability"] = reliability(model)
+    result["security"] = security(model)
+    result["documentation"] = documentation(model)
+    result["trust_score"] = trust_score(model)
+
+    if requested_task is not None:
+        result["task_match"] = round(
+            calculate_task_match(
+                model,
+                requested_task
+            ),
+            2
+        )
+
+        result["recommendation_score"] = (
+            calculate_recommendation_score(
+                model,
+                requested_task
+            )
+        )
+
+    return result
+
+
+# ============================================================
+# ROOT
+# ============================================================
+
+@app.get("/")
+def root():
+    return {
+        "name": "AIMARKET",
+        "message": "AI Model Marketplace API is running",
+        "status": "online",
+        "version": "1.0.0",
+        "docs": "/docs",
+        "endpoints": [
+            "/health",
+            "/models",
+            "/models/{model_id}",
+            "/recommend",
+        ],
+    }
+
+
+# ============================================================
+# HEALTH CHECK
+# ============================================================
 
 @app.get("/health")
 def health():
-    return {
-        "status": "healthy"
-    }
-
-
-@app.get("/models")
-def get_models():
     models = load_models()
 
     return {
-        "count": len(models),
-        "models": models
+        "status": "healthy",
+        "service": "AIMARKET API",
+        "models_loaded": len(models),
     }
 
 
+# ============================================================
+# GET ALL MODELS
+# ============================================================
+
+@app.get("/models")
+def get_models():
+
+    models = load_models()
+
+    enriched_models = [
+        enrich_model(model)
+        for model in models
+    ]
+
+    return {
+        "count": len(enriched_models),
+        "models": enriched_models,
+    }
+
+
+# ============================================================
+# GET ONE MODEL
+# ============================================================
+
 @app.get("/models/{model_id}")
-def get_model(model_id: int):
+def get_model(model_id: str):
 
     models = load_models()
 
     for model in models:
 
-        if model["id"] == model_id:
-            return model
+        current_id = str(
+            model_id_value(model)
+        )
+
+        if current_id == str(model_id):
+
+            return enrich_model(model)
 
     raise HTTPException(
         status_code=404,
@@ -84,291 +524,101 @@ def get_model(model_id: int):
     )
 
 
-def calculate_task_match(task, model):
-
-    task = task.lower().strip()
-
-    model_task = model.get("task", "").lower()
-    model_category = model.get("category", "").lower()
-    model_name = model.get("name", "").lower()
-
-    if task == model_task:
-        return 60, "Exact task match"
-
-    if task in model_task:
-        return 50, "Task matches the requested task"
-
-    if task in model_category:
-        return 40, "Task matches the model category"
-
-    if task in model_name:
-        return 35, "Task matches the model name"
-
-    task_words = [
-        word
-        for word in task.split()
-        if len(word) > 2
-    ]
-
-    matched_words = []
-
-    for word in task_words:
-
-        if word in model_task:
-            matched_words.append(word)
-
-        elif word in model_category:
-            matched_words.append(word)
-
-        elif word in model_name:
-            matched_words.append(word)
-
-    if matched_words:
-
-        return (
-            min(40, len(matched_words) * 15),
-            "Related task keywords: " +
-            ", ".join(matched_words)
-        )
-
-    return 0, "General model"
-
+# ============================================================
+# RECOMMENDATION ENDPOINT
+#
+# Example:
+#
+# /recommend?task=Fake%20Review%20Detection&budget=300
+#
+# ============================================================
 
 @app.get("/recommend")
-def recommend(
-    task: str,
-    budget: float
+def recommend_models(
+    task: str = Query(
+        ...,
+        description="The user's AI task"
+    ),
+    budget: float = Query(
+        ...,
+        ge=0,
+        description="Maximum daily budget"
+    ),
 ):
-
-    if not task.strip():
-
-        raise HTTPException(
-            status_code=400,
-            detail="Task cannot be empty"
-        )
-
-    if budget <= 0:
-
-        raise HTTPException(
-            status_code=400,
-            detail="Budget must be greater than 0"
-        )
 
     models = load_models()
 
-    recommendations = []
+    eligible_models = []
 
     for model in models:
 
-        cost = float(
-            model.get("cost_per_day", 0)
-        )
+        model_cost = cost(model)
 
-        if cost > budget:
+        # Exclude models above the user's budget.
+        if model_cost > budget:
             continue
 
-        match_score, match_reason = calculate_task_match(
-            task,
-            model
+        enriched = enrich_model(
+            model,
+            task
         )
 
-        if match_score == 0:
-            continue
+        eligible_models.append(enriched)
 
-        accuracy = float(
-            model.get("accuracy", 0)
-        )
-
-        reliability = float(
-            model.get("reliability", 0)
-        )
-
-        security = float(
-            model.get("security", 0)
-        )
-
-        documentation = float(
-            model.get("documentation", 0)
-        )
-
-        trust = float(
-            model.get("trust_score", 0)
-        )
-
-        latency = float(
-            model.get("latency_ms", 999999)
-        )
-
-        quality_score = (
-            accuracy * 0.10
-            + reliability * 0.05
-            + security * 0.05
-            + documentation * 0.05
-            + trust * 0.05
-        )
-
-        speed_score = 0
-
-        if latency <= 75:
-            speed_score = 8
-
-        elif latency <= 100:
-            speed_score = 6
-
-        elif latency <= 150:
-            speed_score = 4
-
-        elif latency <= 200:
-            speed_score = 2
-
-        budget_score = 0
-
-        if cost <= budget * 0.50:
-            budget_score = 8
-
-        elif cost <= budget * 0.75:
-            budget_score = 5
-
-        elif cost <= budget:
-            budget_score = 2
-
-        recommendation_score = (
-            match_score
-            + quality_score
-            + speed_score
-            + budget_score
-        )
-
-        reasons = []
-
-        if match_score >= 50:
-            reasons.append(
-                "Strong task match"
-            )
-
-        elif match_score >= 35:
-            reasons.append(
-                "Good task relevance"
-            )
-
-        if accuracy >= 95:
-            reasons.append(
-                "Excellent accuracy"
-            )
-
-        elif accuracy >= 92:
-            reasons.append(
-                "High accuracy"
-            )
-
-        if reliability >= 94:
-            reasons.append(
-                "Highly reliable"
-            )
-
-        if security >= 95:
-            reasons.append(
-                "Strong security"
-            )
-
-        if trust >= 94:
-            reasons.append(
-                "High trust score"
-            )
-
-        if latency <= 100:
-            reasons.append(
-                "Very low latency"
-            )
-
-        elif latency <= 150:
-            reasons.append(
-                "Good response speed"
-            )
-
-        if cost <= budget * 0.5:
-            reasons.append(
-                "Well within budget"
-            )
-
-        elif cost <= budget:
-            reasons.append(
-                "Within your budget"
-            )
-
-        if not reasons:
-            reasons.append(
-                match_reason
-            )
-
-        recommendations.append({
-
-            "id": model["id"],
-
-            "name": model["name"],
-
-            "category": model["category"],
-
-            "task": model["task"],
-
-            "accuracy": model["accuracy"],
-
-            "latency_ms": model["latency_ms"],
-
-            "cost_per_day": model["cost_per_day"],
-
-            "reliability": model["reliability"],
-
-            "security": model["security"],
-
-            "documentation": model["documentation"],
-
-            "trust_score": model["trust_score"],
-
-            "recommendation_score": round(
-                recommendation_score,
-                2
+    # Sort highest recommendation score first.
+    eligible_models.sort(
+        key=lambda item:
+            number(
+                item.get(
+                    "recommendation_score",
+                    0
+                )
             ),
-
-            "match_score": match_score,
-
-            "match_reason": match_reason,
-
-            "recommendation_reasons": reasons
-
-        })
-
-    recommendations.sort(
-        key=lambda model:
-            model["recommendation_score"],
         reverse=True
     )
 
-    for index, model in enumerate(
-        recommendations
-    ):
+    return {
+        "task": task,
+        "budget": budget,
+        "count": len(eligible_models),
+        "recommendations": eligible_models,
+    }
 
-        model["rank"] = index + 1
 
-        if index == 0:
-            model["best_match"] = True
-        else:
-            model["best_match"] = False
+# ============================================================
+# OPTIONAL CATEGORY ENDPOINT
+# ============================================================
+
+@app.get("/categories")
+def get_categories():
+
+    models = load_models()
+
+    categories = sorted(
+        {
+            model_category(model)
+            for model in models
+        }
+    )
 
     return {
+        "count": len(categories),
+        "categories": categories,
+    }
 
-        "task": task.strip(),
 
-        "budget": budget,
+# ============================================================
+# APPLICATION STATUS
+# ============================================================
 
-        "count": len(recommendations),
+@app.get("/status")
+def status():
 
-        "best_model":
-            recommendations[0]
-            if recommendations
-            else None,
+    models = load_models()
 
-        "recommendations":
-            recommendations
-
+    return {
+        "application": "AIMARKET",
+        "status": "online",
+        "backend": "FastAPI",
+        "models": len(models),
     }
