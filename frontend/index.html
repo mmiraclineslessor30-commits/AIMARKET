@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>AIMARKET | AI Model Marketplace</title>
+
+<style>
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: #f1f5f9;
+    color: #172033;
+}
+
+header {
+    background: linear-gradient(135deg, #0f172a, #1d4ed8);
+    color: white;
+    padding: 20px 6%;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 4px 20px rgba(0,0,0,.15);
+}
+
+.nav {
+    max-width: 1450px;
+    margin: auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+}
+
+.logo {
+    font-size: 28px;
+    font-weight: 900;
+    letter-spacing: -1px;
+}
+
+.logo span {
+    color: #93c5fd;
+}
+
+nav {
+    display: flex;
+    gap: 22px;
+    flex-wrap: wrap;
+}
+
+nav a {
+    color: white;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 14px;
+}
+
+nav a:hover {
+    color: #bfdbfe;
+}
+
+main {
+    max-width: 1450px;
+    margin: auto;
+    padding: 35px 6%;
+}
+
+.hero {
+    background:
+        radial-gradient(circle at top right, rgba(59,130,246,.25), transparent 35%),
+        linear-gradient(135deg,#0f172a,#1e3a8a);
+    color: white;
+    border-radius: 25px;
+    padding: 55px 35px;
+    text-align: center;
+    margin-bottom: 30px;
+    box-shadow: 0 15px 45px rgba(15,23,42,.18);
+}
+
+.hero h1 {
+    font-size: clamp(32px,5vw,52px);
+    margin-bottom: 12px;
+}
+
+.hero p {
+    color: #dbeafe;
+    font-size: 18px;
+    max-width: 750px;
+    margin: 0 auto 30px;
+}
+
+.search-box {
+    max-width: 950px;
+    margin: auto;
+    display: grid;
+    grid-template-columns: 2fr 1fr auto;
+    gap: 10px;
+}
+
+input,
+select {
+    width: 100%;
+    padding: 14px 16px;
+    border: 1px solid #dbe3ef;
+    border-radius: 11px;
+    font-size: 15px;
+    background: white;
+    outline: none;
+}
+
+input:focus,
+select:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+}
+
+button {
+    border: none;
+    border-radius: 10px;
+    padding: 13px 18px;
+    cursor: pointer;
+    font-weight: 700;
+    transition: .2s;
+}
+
+button:hover {
+    transform: translateY(-2px);
+}
+
+.primary-button {
+    background: #2563eb;
+    color: white;
+}
+
+.primary-button:hover {
+    background: #1d4ed8;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(5,1fr);
+    gap: 16px;
+    margin-bottom: 35px;
+}
+
+.stat-card {
+    background: white;
+    border-radius: 17px;
+    padding: 22px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 7px 25px rgba(15,23,42,.06);
+}
+
+.stat-icon {
+    font-size: 28px;
+    margin-bottom: 10px;
+}
+
+.stat-card h3 {
+    font-size: 25px;
+    margin-bottom: 4px;
+}
+
+.stat-card p {
+    color: #64748b;
+    font-size: 13px;
+}
+
+.section {
+    margin-bottom: 45px;
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+}
+
+.section-header h2 {
+    font-size: 27px;
+}
+
+.filters {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.filters select {
+    width: 180px;
+}
+
+.model-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(285px,1fr));
+    gap: 20px;
+}
+
+.model-card {
+    background: white;
+    border-radius: 18px;
+    padding: 23px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 7px 25px rgba(15,23,42,.06);
+    transition: .2s;
+}
+
+.model-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 15px 35px rgba(15,23,42,.12);
+}
+
+.model-card h3 {
+    font-size: 21px;
+    margin-bottom: 8px;
+}
+
+.category {
+    display: inline-block;
+    background: #dbeafe;
+    color: #1d4ed8;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 800;
+    margin-bottom: 14px;
+}
+
+.model-card p {
+    color: #475569;
+    margin: 7px 0;
+}
+
+.score {
+    margin-top: 15px;
+    padding: 13px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    border-radius: 10px;
+    font-weight: 800;
+}
+
+.best-match-badge {
+    display: inline-block;
+    background: linear-gradient(135deg,#f59e0b,#ef4444);
+    color: white;
+    padding: 6px 11px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 900;
+    margin-bottom: 10px;
+}
+
+.model-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 17px;
+}
+
+.favorite-button {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.favorite-button.active {
+    background: #f59e0b;
+    color: white;
+}
+
+.compare-button {
+    background: #e2e8f0;
+    color: #334155;
+}
+
+.compare-button:hover {
+    background: #cbd5e1;
+}
+
+.empty-state {
+    background: white;
+    border-radius: 18px;
+    padding: 45px 25px;
+    text-align: center;
+    color: #64748b;
+    border: 1px solid #e2e8f0;
+}
+
+.empty-state h3 {
+    color: #1e293b;
+    margin-bottom: 8px;
+}
+
+.empty-icon {
+    font-size: 42px;
+    margin-bottom: 10px;
+}
+
+.comparison-wrapper {
+    background: white;
+    border-radius: 18px;
+    overflow-x: auto;
+    box-shadow: 0 7px 25px rgba(15,23,42,.06);
+}
+
+.comparison-table {
+    width: 100%;
+    min-width: 700px;
+    border-collapse: collapse;
+}
+
+.comparison-table th,
+.comparison-table td {
+    padding: 15px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+}
+
+.comparison-table th {
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+
+.dashboard-panel {
+    background: white;
+    border-radius: 20px;
+    padding: 25px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 7px 25px rgba(15,23,42,.06);
+}
+
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(2,1fr);
+    gap: 20px;
+}
+
+.metric-box {
+    background: #f8fafc;
+    padding: 20px;
+    border-radius: 14px;
+}
+
+.metric-box h3 {
+    margin-bottom: 10px;
+}
+
+.progress {
+    height: 10px;
+    background: #e2e8f0;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg,#2563eb,#22c55e);
+    border-radius: 20px;
+}
+
+.modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15,23,42,.72);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.modal-content {
+    background: white;
+    width: min(850px,100%);
+    max-height: 90vh;
+    overflow-y: auto;
+    border-radius: 20px;
+    padding: 30px;
+    position: relative;
+}
+
+.close-button {
+    position: absolute;
+    right: 15px;
+    top: 15px;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    background: #f1f5f9;
+    color: #334155;
+    font-size: 22px;
+}
+
+.details-title {
+    font-size: 30px;
+    margin-bottom: 5px;
+}
+
+.details-task {
+    color: #64748b;
+    margin-bottom: 12px;
+}
+
+.details-grid {
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 13px;
+    margin-top: 25px;
+}
+
+.detail-item {
+    background: #f8fafc;
+    padding: 15px;
+    border-radius: 10px;
+}
+
+.detail-item span {
+    display: block;
+    color: #64748b;
+    font-size: 12px;
+    margin-bottom: 5px;
+}
+
+.detail-item strong {
+    font-size: 18px;
+}
+
+.details-score {
+    margin-top: 20px;
+    padding: 17px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    border-radius: 12px;
+    font-weight: 800;
+}
+
+footer {
+    background: #0f172a;
+    color: #cbd5e1;
+    text-align: center;
+    padding: 30px;
+    margin-top: 50px;
+}
+
+@media(max-width:1100px) {
+    .stats {
+        grid-template-columns: repeat(3,1fr);
+    }
+}
+
+@media(max-width:800px) {
+    .stats {
+        grid-template-columns: repeat(2,1fr);
+    }
+
+    .search-box {
+        grid-template-columns: 1fr;
+    }
+
+    .dashboard-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .details-grid {
+        grid-template-columns: repeat(2,1fr);
+    }
+}
+
+@media(max-width:550px) {
+    main {
+        padding: 25px 4%;
+    }
+
+    .hero {
+        padding: 35px 18px;
+    }
+
+    .stats {
+        grid-template-columns: 1fr;
+    }
+
+    .details-grid {
+        grid-template-columns: 1fr;
+    }
+
+    nav {
+        display: none;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+
+<div class="nav">
+
+<div class="logo">
+AI<span>MARKET</span>
+</div>
+
+<nav>
+<a href="#dashboard">Dashboard</a>
+<a href="#recommendations">Recommendations</a>
+<a href="#models">Models</a>
+<a href="#favorites">Favorites</a>
+<a href="#comparison">Compare</a>
+</nav>
+
+</div>
+
+</header>
+
+
+<main>
+
+<section class="hero">
+
+<h1>
+Find the Right AI Model
+</h1>
+
+<p>
+Discover, compare and select the best AI model
+for your task and budget.
+</p>
+
+<div class="search-box">
+
+<input
+id="task"
+type="text"
+placeholder="AI task e.g. Fake Review Detection"
+>
+
+<input
+id="budget"
+type="number"
+min="1"
+placeholder="Budget / day"
+>
+
+<button
+class="primary-button"
+onclick="getRecommendations()"
+>
+Find AI Models
+</button>
+
+</div>
+
+</section>
+
+
+<section id="dashboard" class="section">
+
+<div class="section-header">
+
+<h2>
+📊 AIMARKET Dashboard
+</h2>
+
+</div>
+
+<div class="stats">
+
+<div class="stat-card">
+<div class="stat-icon">🤖</div>
+<h3 id="totalModels">0</h3>
+<p>Total AI Models</p>
+</div>
+
+<div class="stat-card">
+<div class="stat-icon">⭐</div>
+<h3 id="favoriteCount">0</h3>
+<p>Favorite Models</p>
+</div>
+
+<div class="stat-card">
+<div class="stat-icon">⚖️</div>
+<h3 id="compareCount">0</h3>
+<p>Models Comparing</p>
+</div>
+
+<div class="stat-card">
+<div class="stat-icon">🏆</div>
+<h3 id="bestModel">-</h3>
+<p>Highest Trust Model</p>
+</div>
+
+<div class="stat-card">
+<div class="stat-icon">💰</div>
+<h3 id="cheapestModel">-</h3>
+<p>Lowest Cost Model</p>
+</div>
+
+</div>
+
+<div class="dashboard-panel">
+
+<div class="dashboard-grid">
+
+<div class="metric-box">
+
+<h3>
+🎯 Average Accuracy
+</h3>
+
+<div class="progress">
+
+<div
+id="accuracyBar"
+class="progress-bar"
+style="width:0%"
+></div>
+
+</div>
+
+<p id="accuracyText">
+0%
+</p>
+
+</div>
+
+
+<div class="metric-box">
+
+<h3>
+🛡 Average Trust
+</h3>
+
+<div class="progress">
+
+<div
+id="trustBar"
+class="progress-bar"
+style="width:0%"
+></div>
+
+</div>
+
+<p id="trustText">
+0%
+</p>
+
+</div>
+
+
+<div class="metric-box">
+
+<h3>
+⚡ Fastest Model
+</h3>
+
+<strong id="fastestModel">
+-
+</strong>
+
+<p id="fastestLatency">
+-
+</p>
+
+</div>
+
+
+<div class="metric-box">
+
+<h3>
+💡 Marketplace Status
+</h3>
+
+<strong style="color:#16a34a;">
+● Online
+</strong>
+
+<p>
+AI model recommendation service is available.
+</p>
+
+</div>
+
+</div>
+
+</div>
+
+</section>
+
+
+<section
+id="recommendations"
+class="section"
+>
+
+<div class="section-header">
+
+<h2>
+🎯 AI Recommendations
+</h2>
+
+<div class="filters">
+
+<select
+id="categoryFilter"
+onchange="applyFilters()"
+>
+
+<option value="all">
+All Categories
+</option>
+
+<option value="NLP">
+NLP
+</option>
+
+<option value="Computer Vision">
+Computer Vision
+</option>
+
+<option value="Speech">
+Speech
+</option>
+
+<option value="Document AI">
+Document AI
+</option>
+
+<option value="Finance">
+Finance
+</option>
+
+<option value="Healthcare">
+Healthcare
+</option>
+
+<option value="Recommendation">
+Recommendation
+</option>
+
+<option value="Generative AI">
+Generative AI
+</option>
+
+</select>
+
+
+<select
+id="sortFilter"
+onchange="applyFilters()"
+>
+
+<option value="score">
+Best Recommendation
+</option>
+
+<option value="accuracy">
+Highest Accuracy
+</option>
+
+<option value="cost">
+Lowest Cost
+</option>
+
+<option value="latency">
+Fastest
+</option>
+
+<option value="trust">
+Highest Trust
+</option>
+
+</select>
+
+</div>
+
+</div>
+
+
+<div id="results">
+
+<div class="empty-state">
+
+<div class="empty-icon">
+🔎
+</div>
+
+<h3>
+Find your ideal AI model
+</h3>
+
+<p>
+Enter a task and budget above.
+</p>
+
+</div>
+
+</div>
+
+</section>
+
+
+<section
+id="models"
+class="section"
+>
+
+<div class="section-header">
+
+<h2>
+🤖 All AI Models
+</h2>
+
+<input
+id="modelSearch"
+type="text"
+placeholder="Search models..."
+oninput="searchModels()"
+style="max-width:300px;"
+>
+
+</div>
+
+
+<div id="all-model-results">
+
+<div class="empty-state">
+
+<div class="empty-icon">
+⏳
+</div>
+
+<h3>
+Loading AI models...
+</h3>
+
+<p>
+Please wait.
+</p>
+
+</div>
+
+</div>
+
+</section>
+
+
+<section
+id="favorites"
+class="section"
+>
+
+<div class="section-header">
+
+<h2>
+⭐ Favorite Models
+</h2>
+
+</div>
+
+<div id="favorite-results">
+
+<div class="empty-state">
+
+<div class="empty-icon">
+⭐
+</div>
+
+<h3>
+No favorite models yet
+</h3>
+
+<p>
+Add models to your favorites.
+</p>
+
+</div>
+
+</div>
+
+</section>
+
+
+<section
+id="comparison"
+class="section"
+>
+
+<div class="section-header">
+
+<h2>
+⚖️ Model Comparison
+</h2>
+
+</div>
+
+<div class="empty-state">
+
+<div class="empty-icon">
+VS
+</div>
+
+<h3>
+No models selected
+</h3>
+
+<p>
+Add models above to compare them.
+</p>
+
+</div>
+
+</section>
+
+</main>
+
+
+<div
+id="modelModal"
+class="modal"
+>
+
+<div class="modal-content">
+
+<button
+class="close-button"
+onclick="closeModelDetails()"
+>
+×
+</button>
+
+<div id="modelDetails"></div>
+
+</div>
+
+</div>
+
+
+<footer>
+
+<p>
+<strong>AIMARKET</strong>
+</p>
+
+<p>
+AI Model Marketplace • Discover • Compare • Choose
+</p>
+
+</footer>
+
+
+<script src="script.js"></script>
+
+
+<script>
+
+async function initializeDashboard() {
+
+try {
+
+const response =
+await fetch(
+"http://127.0.0.1:8000/models"
+);
+
+if (!response.ok) {
+throw new Error("Backend unavailable");
+}
+
+const data =
+await response.json();
+
+const models =
+data.models || [];
+
+updateDashboard(models);
+
+if (typeof loadAllModels === "function") {
+loadAllModels();
+}
+
+} catch(error) {
+
+console.error(
+"Dashboard error:",
+error
+);
+
+}
+
+}
+
+
+function updateDashboard(models) {
+
+const total =
+document.getElementById(
+"totalModels"
+);
+
+const favorites =
+document.getElementById(
+"favoriteCount"
+);
+
+const compare =
+document.getElementById(
+"compareCount"
+);
+
+const best =
+document.getElementById(
+"bestModel"
+);
+
+const cheapest =
+document.getElementById(
+"cheapestModel"
+);
+
+const fastest =
+document.getElementById(
+"fastestModel"
+);
+
+const fastestLatency =
+document.getElementById(
+"fastestLatency"
+);
+
+const accuracyBar =
+document.getElementById(
+"accuracyBar"
+);
+
+const trustBar =
+document.getElementById(
+"trustBar"
+);
+
+const accuracyText =
+document.getElementById(
+"accuracyText"
+);
+
+const trustText =
+document.getElementById(
+"trustText"
+);
+
+
+if (!models.length) {
+return;
+}
+
+
+total.textContent =
+models.length;
+
+
+favorites.textContent =
+typeof favoriteModels !== "undefined"
+? favoriteModels.length
+: 0;
+
+
+compare.textContent =
+typeof selectedModels !== "undefined"
+? selectedModels.length
+: 0;
+
+
+const bestModel =
+[...models].sort(
+(a,b) =>
+b.trust_score -
+a.trust_score
+)[0];
+
+
+best.textContent =
+bestModel.name;
+
+
+const cheapestModel =
+[...models].sort(
+(a,b) =>
+a.cost_per_day -
+b.cost_per_day
+)[0];
+
+
+cheapest.textContent =
+cheapestModel.name;
+
+
+const fastestModelData =
+[...models].sort(
+(a,b) =>
+a.latency_ms -
+b.latency_ms
+)[0];
+
+
+fastest.textContent =
+fastestModelData.name;
+
+
+fastestLatency.textContent =
+fastestModelData.latency_ms +
+" ms";
+
+
+const averageAccuracy =
+models.reduce(
+(sum,model) =>
+sum + Number(model.accuracy || 0),
+0
+) / models.length;
+
+
+const averageTrust =
+models.reduce(
+(sum,model) =>
+sum + Number(model.trust_score || 0),
+0
+) / models.length;
+
+
+accuracyBar.style.width =
+Math.min(100,averageAccuracy) + "%";
+
+
+trustBar.style.width =
+Math.min(100,averageTrust) + "%";
+
+
+accuracyText.textContent =
+averageAccuracy.toFixed(1) + "%";
+
+
+trustText.textContent =
+averageTrust.toFixed(1) + "%";
+
+}
+
+
+document.addEventListener(
+"DOMContentLoaded",
+function() {
+
+initializeDashboard();
+
+}
+);
+
+</script>
+
+</body>
+</html>
