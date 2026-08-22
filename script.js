@@ -1,4 +1,4 @@
-const API_URL = "http://127.0.0.1:8000";
+const API_URL = "https://aimarket-1-9ocj.onrender.com";
 
 let currentRecommendations = [];
 let allModels = [];
